@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OMAR // Cyberpunk Quest Journal</title>
+  <!-- Browser Tab Icon (Favicon): Inline SVG matching the yellow glasses HUD icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='0,0 50,0 64,14 64,64 14,64 0,50' fill='%23090a0f' stroke='%23fcee0a' stroke-width='3'/%3E%3Cg fill='none' stroke='%23fcee0a' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='11' y='24' width='16' height='13' rx='3'/%3E%3Crect x='37' y='24' width='16' height='13' rx='3'/%3E%3Cpath d='M27 30.5h10M11 29l-4-3M53 29l4-3'/%3E%3C/g%3E%3C/svg%3E" />
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Load Cyberpunk Google Fonts: Rajdhani & JetBrains Mono -->
@@ -162,18 +164,14 @@
     body.crt-on #hud-level,
     body.crt-on #hud-completed-count,
     body.crt-on .status-tab,
-    body.crt-on .cat-pill {
+    body.crt-on .cat-pill,
+    body.crt-on .view-tab {
       text-shadow: 0 0 4px rgba(var(--cyber-accent-rgb), 0.35);
     }
 
     @keyframes crtSweep {
       0% { transform: translateY(-15vh); }
       100% { transform: translateY(115vh); }
-    }
-
-    @keyframes crtFlicker {
-      0% { opacity: 0.96; }
-      100% { opacity: 1; }
     }
 
     /* Custom Cyber Scrollbar */
@@ -216,7 +214,7 @@
       box-shadow: 0 0 14px rgba(0, 255, 159, 0.22);
     }
 
-    /* Animations */
+    /* Smooth Interactive Transitions & Animations */
     @keyframes slideInCyber {
       0% { transform: translateX(12px); opacity: 0; }
       100% { transform: translateX(0); opacity: 1; }
@@ -224,12 +222,78 @@
     .animate-cyber {
       animation: slideInCyber 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes detailReveal {
+      0% { opacity: 0; transform: translateX(8px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .animate-detail {
+      animation: detailReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes modalPopIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: modalPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes checkPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.25); }
+      100% { transform: scale(1); }
+    }
+    .animate-check-pop {
+      animation: checkPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
     @keyframes levelPulse {
       0%, 100% { box-shadow: 0 0 0 1px rgba(252, 238, 10, 0.6); }
       50% { box-shadow: 0 0 22px 2px rgba(252, 238, 10, 0.9); }
     }
     .pulse-level-up {
       animation: levelPulse 0.75s ease-in-out 3;
+    }
+
+    /* Card hover lift & subtle neon border glow */
+    .cyber-card-hover {
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+    .cyber-card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), 0 0 12px rgba(var(--cyber-accent-rgb), 0.16);
+    }
+
+    /* Date input dark color scheme */
+    input[type="date"],
+    input[type="datetime-local"] {
+      color-scheme: dark;
+    }
+    body.light-mode input[type="date"],
+    body.light-mode input[type="datetime-local"] {
+      color-scheme: light;
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      #crt-overlay::after {
+        animation: none;
+      }
     }
   </style>
 </head>
@@ -290,7 +354,7 @@
         </div>
       </div>
 
-      <!-- Right: Scanline Toggle, Save Actions & New Job -->
+      <!-- Right: Scanline Toggle, Attributes & Contextual Primary Action -->
       <div class="flex flex-wrap items-center gap-2 font-mono">
         <button id="btn-scanlines" class="px-2.5 py-1.5 text-[11px] font-bold bg-cybercyan/15 border border-cybercyan text-cybercyan shadow-[0_0_12px_rgba(0,240,255,0.45)] transition clip-cyber-btn" title="Toggle CRT Monitor Effect">
           CRT: ON
@@ -312,78 +376,195 @@
         <!-- Populated dynamically by JS -->
       </div>
     </div>
+
+    <!-- Main View Switcher: JOBS / HABITS / ENTRIES -->
+    <div class="border-t border-slate-800/90 bg-cyberpanel/95">
+      <div class="max-w-7xl mx-auto px-4 flex items-center justify-between gap-2 overflow-x-auto">
+        <nav id="view-switcher" class="flex items-center gap-1.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider">
+          <button data-view="jobs" class="view-tab px-3.5 py-1.5 border transition flex items-center gap-2 clip-cyber-btn whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" />
+              <circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none" />
+            </svg>
+            <span>JOBS</span>
+            <span id="count-jobs" class="text-[9px] px-1.5 py-0.2 bg-void/80 border border-slate-700 text-slate-300">0</span>
+          </button>
+          <button data-view="habits" class="view-tab px-3.5 py-1.5 border transition flex items-center gap-2 clip-cyber-btn whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M2.5 8a5.5 5.5 0 0 1 9.5-3.8L13.5 5.5" />
+              <path d="M13.5 2.5v3h-3" />
+              <path d="M13.5 8a5.5 5.5 0 0 1-9.5 3.8L2.5 10.5" />
+              <path d="M2.5 13.5v-3h3" />
+            </svg>
+            <span>HABITS</span>
+            <span id="count-habits" class="text-[9px] px-1.5 py-0.2 bg-void/80 border border-slate-700 text-slate-300">0</span>
+          </button>
+          <button data-view="entries" class="view-tab px-3.5 py-1.5 border transition flex items-center gap-2 clip-cyber-btn whitespace-nowrap">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M3 2.5h10v11H3z" />
+              <path d="M5.5 6h5M5.5 8.5h5M5.5 11h3" />
+            </svg>
+            <span>ENTRIES</span>
+            <span id="count-entries" class="text-[9px] px-1.5 py-0.2 bg-void/80 border border-slate-700 text-slate-300">0</span>
+          </button>
+        </nav>
+        <div id="view-quick-meta" class="hidden sm:flex items-center gap-2 font-mono text-[10px] text-slate-400 uppercase whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-cybergreen"></span>
+          <span id="view-date-label"></span>
+        </div>
+      </div>
+    </div>
   </header>
 
-  <!-- Main Two-Panel RPG Journal Layout -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start relative z-10">
+  <!-- Main Workspace -->
+  <div class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 relative z-10">
 
-    <!-- LEFT PANEL: Quest List, Tabs, Filters & Search -->
-    <section class="lg:col-span-5 xl:col-span-4 bg-cyberpanel/95 border border-cybercyan/30 clip-cyber flex flex-col overflow-hidden lg:sticky lg:top-[126px] lg:max-h-[calc(100vh-148px)]">
-      
-      <!-- Search Bar -->
-      <div class="p-3 border-b border-slate-800/90">
-        <div class="relative font-mono">
-          <span class="text-cybercyan text-xs absolute left-3 top-1/2 -translate-y-1/2">&gt;_</span>
-          <input id="search-input" type="text" placeholder="SCAN JOBS..." class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none pl-8 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 transition uppercase tracking-wider" />
+    <!-- VIEW 1: JOBS (Existing Two-Panel RPG Journal Layout) -->
+    <main id="view-jobs" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT PANEL: Quest List, Tabs, Filters & Search -->
+      <section class="lg:col-span-5 xl:col-span-4 bg-cyberpanel/95 border border-cybercyan/30 clip-cyber flex flex-col overflow-hidden lg:sticky lg:top-[168px] lg:max-h-[calc(100vh-190px)]">
+        
+        <!-- Search Bar -->
+        <div class="p-3 border-b border-slate-800/90">
+          <div class="relative font-mono">
+            <span class="text-cybercyan text-xs absolute left-3 top-1/2 -translate-y-1/2">&gt;_</span>
+            <input id="search-input" type="text" placeholder="SCAN JOBS..." class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none pl-8 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 transition uppercase tracking-wider" />
+          </div>
+        </div>
+
+        <!-- Status Tabs -->
+        <div id="status-tabs" class="grid grid-cols-4 border-b border-slate-800/90 font-mono text-[10px] font-bold uppercase tracking-wider">
+          <button data-status="active" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" />
+              <circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Active</span>
+          </button>
+          <button data-status="tracked" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="8" cy="8" r="5" />
+              <path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5" />
+            </svg>
+            <span>Tracked</span>
+          </button>
+          <button data-status="completed" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
+              <path d="M2 2h4M10 14h4" opacity="0.6" />
+            </svg>
+            <span>Done</span>
+          </button>
+          <button data-status="abandoned" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M8 2c2.2 2.4 3.5 4.2 3.5 6.4A3.5 3.5 0 0 1 8 12a3.5 3.5 0 0 1-3.5-3.6C4.5 6.9 5.3 5.5 6.3 4.5" />
+              <path d="M3 13.5h10" opacity="0.65" />
+            </svg>
+            <span>Burned</span>
+          </button>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="category-filters" class="px-3 py-2.5 border-b border-slate-800/90 flex items-center gap-1.5 overflow-x-auto font-mono text-[10px] font-semibold uppercase">
+          <button data-cat="All" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">ALL</button>
+          <button data-cat="MAIN.JOB" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">MAIN.JOB</button>
+          <button data-cat="SIDE.GIG" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">SIDE.GIG</button>
+          <button data-cat="BOUNTY" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">BOUNTY</button>
+        </div>
+
+        <!-- Scrollable Quest List -->
+        <div id="quest-list" class="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-[240px]">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Selected Quest Details -->
+      <section id="quest-detail-panel" class="lg:col-span-7 xl:col-span-8 bg-cyberpanel/95 border border-slate-700/80 clip-cyber p-5 sm:p-6 min-h-[480px] flex flex-col">
+        <!-- Populated dynamically by JS -->
+      </section>
+
+    </main>
+
+    <!-- VIEW 2: HABITS TRACKER -->
+    <section id="view-habits" class="hidden space-y-5">
+      <div class="bg-cyberpanel/95 border border-cybercyan/30 clip-cyber p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold uppercase tracking-[0.12em] text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 bg-cybergreen"></span>
+            HABIT.PROTOCOLS // DAILY &amp; RECURRING
+          </h2>
+          <p class="font-mono text-[11px] text-slate-400 mt-0.5">Log check-ins, maintain streaks, and feed XP directly into your Player Level &amp; Attributes.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 font-mono">
+          <div id="habits-summary-badge" class="px-3 py-1.5 bg-void border border-slate-700 text-[11px] text-cybercyan clip-cyber-btn">
+            TODAY: 0/0
+          </div>
+          <button id="btn-new-habit" class="px-3.5 py-1.5 text-[11px] font-bold bg-cybergreen hover:bg-emerald-300 text-void transition clip-cyber-btn glow-green uppercase tracking-wider">
+            + NEW.HABIT
+          </button>
         </div>
       </div>
 
-      <!-- Status Tabs -->
-      <div id="status-tabs" class="grid grid-cols-4 border-b border-slate-800/90 font-mono text-[10px] font-bold uppercase tracking-wider">
-        <button data-status="active" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <polygon points="8,1.5 14.5,8 8,14.5 1.5,8" />
-            <circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none" />
-          </svg>
-          <span>Active</span>
-        </button>
-        <button data-status="tracked" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <circle cx="8" cy="8" r="5" />
-            <path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5" />
-          </svg>
-          <span>Tracked</span>
-        </button>
-        <button data-status="completed" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
-            <path d="M2 2h4M10 14h4" opacity="0.6" />
-          </svg>
-          <span>Done</span>
-        </button>
-        <button data-status="abandoned" class="status-tab py-2.5 text-center border-b-2 transition flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <path d="M8 2c2.2 2.4 3.5 4.2 3.5 6.4A3.5 3.5 0 0 1 8 12a3.5 3.5 0 0 1-3.5-3.6C4.5 6.9 5.3 5.5 6.3 4.5" />
-            <path d="M3 13.5h10" opacity="0.65" />
-          </svg>
-          <span>Burned</span>
-        </button>
+      <!-- Habit Frequency Filter Bar -->
+      <div id="habit-freq-filters" class="flex items-center gap-1.5 overflow-x-auto font-mono text-[10px] font-bold uppercase">
+        <button data-freq="All" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">ALL</button>
+        <button data-freq="Daily" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">DAILY</button>
+        <button data-freq="Weekdays" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">WEEKDAYS</button>
+        <button data-freq="Weekends" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">WEEKENDS</button>
+        <button data-freq="3x / Week" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">3X / WEEK</button>
+        <button data-freq="Weekly" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">WEEKLY</button>
+        <button data-freq="Custom" class="habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap">CUSTOM</button>
       </div>
 
-      <!-- Category Filter Pills -->
-      <div id="category-filters" class="px-3 py-2.5 border-b border-slate-800/90 flex items-center gap-1.5 overflow-x-auto font-mono text-[10px] font-semibold uppercase">
-        <button data-cat="All" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">ALL</button>
-        <button data-cat="MAIN.JOB" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">MAIN.JOB</button>
-        <button data-cat="SIDE.GIG" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">SIDE.GIG</button>
-        <button data-cat="BOUNTY" class="cat-pill px-2.5 py-1 border transition whitespace-nowrap">BOUNTY</button>
-      </div>
-
-      <!-- Scrollable Quest List -->
-      <div id="quest-list" class="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-[240px]">
+      <!-- Habits Grid -->
+      <div id="habits-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         <!-- Populated dynamically by JS -->
       </div>
     </section>
 
-    <!-- RIGHT PANEL: Selected Quest Details -->
-    <section id="quest-detail-panel" class="lg:col-span-7 xl:col-span-8 bg-cyberpanel/95 border border-slate-700/80 clip-cyber p-5 sm:p-6 min-h-[480px] flex flex-col">
-      <!-- Populated dynamically by JS -->
+    <!-- VIEW 3: JOURNAL / DATALOG ENTRIES -->
+    <section id="view-entries" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      
+      <!-- LEFT PANEL: Entry List, Search & Tag Filter -->
+      <div class="lg:col-span-5 xl:col-span-4 bg-cyberpanel/95 border border-cybercyan/30 clip-cyber flex flex-col overflow-hidden lg:sticky lg:top-[168px] lg:max-h-[calc(100vh-190px)]">
+        <div class="p-3 border-b border-slate-800/90 flex items-center gap-2">
+          <div class="relative font-mono flex-1">
+            <span class="text-cybercyan text-xs absolute left-3 top-1/2 -translate-y-1/2">&gt;_</span>
+            <input id="entry-search-input" type="text" placeholder="SCAN ENTRIES..." class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none pl-8 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 transition uppercase tracking-wider" />
+          </div>
+          <button id="btn-new-entry" class="px-3 py-2 font-mono text-[10px] font-bold bg-cyberyellow hover:bg-yellow-300 text-void transition clip-cyber-btn glow-yellow uppercase shrink-0">
+            + NEW
+          </button>
+        </div>
+
+        <!-- Tag Filter Pills -->
+        <div id="entry-tag-filters" class="px-3 py-2.5 border-b border-slate-800/90 flex items-center gap-1.5 overflow-x-auto font-mono text-[10px] font-semibold uppercase">
+          <button data-tag="All" class="entry-tag-pill px-2.5 py-1 border transition whitespace-nowrap clip-cyber-btn">ALL</button>
+          <button data-tag="LOG" class="entry-tag-pill px-2.5 py-1 border transition whitespace-nowrap clip-cyber-btn">LOG</button>
+          <button data-tag="WORK" class="entry-tag-pill px-2.5 py-1 border transition whitespace-nowrap clip-cyber-btn">WORK</button>
+          <button data-tag="REFLECTION" class="entry-tag-pill px-2.5 py-1 border transition whitespace-nowrap clip-cyber-btn">REFLECTION</button>
+          <button data-tag="IDEA" class="entry-tag-pill px-2.5 py-1 border transition whitespace-nowrap clip-cyber-btn">IDEA</button>
+        </div>
+
+        <!-- Scrollable Entries List -->
+        <div id="entries-list" class="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-[240px]">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Selected Entry Editor / Reader -->
+      <div id="entry-detail-panel" class="lg:col-span-7 xl:col-span-8 bg-cyberpanel/95 border border-slate-700/80 clip-cyber p-5 sm:p-6 min-h-[480px] flex flex-col">
+        <!-- Populated dynamically by JS -->
+      </div>
+
     </section>
 
-  </main>
+  </div>
 
-  <!-- Create New Quest Modal -->
+  <!-- Create / Edit Job Modal -->
   <div id="quest-modal" class="fixed inset-0 z-50 bg-void/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-cyberpanel border border-cybercyan/60 clip-cyber w-full max-w-xl shadow-2xl overflow-hidden animate-cyber glow-cyan">
+    <div class="bg-cyberpanel border border-cybercyan/60 clip-cyber w-full max-w-xl shadow-2xl overflow-hidden animate-modal glow-cyan">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-void/60">
         <h2 class="text-base font-bold uppercase tracking-widest text-white flex items-center gap-2">
           <span class="w-2.5 h-2.5 bg-cyberyellow"></span>
@@ -397,7 +578,7 @@
           <input required id="fq-title" type="text" placeholder="e.g., Clear Remaining Debt & Mortgage Milestone" class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none px-3 py-2 text-sm text-white" />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
           <div>
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Classification</label>
             <select id="fq-category" class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none px-2.5 py-2 text-xs text-white">
@@ -410,6 +591,10 @@
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">XP Bounty</label>
             <input required id="fq-xp" type="number" min="10" max="5000" step="10" value="150" class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none px-3 py-2 text-xs text-cyberyellow font-bold" />
           </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Due Date (Optional)</label>
+            <input id="fq-due" type="date" class="w-full bg-void border border-slate-700 focus:border-cybercyan focus:outline-none px-2.5 py-2 text-xs text-white" />
+          </div>
         </div>
 
         <div class="font-mono">
@@ -418,6 +603,10 @@
             <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
               <input type="checkbox" name="fq-skill" value="EDGERUNNER" class="accent-cyberyellow" />
               <span>EDGERUNNER // LIFE</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fq-skill" value="FIXER" class="accent-amber-400" />
+              <span>FIXER // WORK</span>
             </label>
             <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
               <input type="checkbox" name="fq-skill" value="NETRUNNER" checked class="accent-cybercyan" />
@@ -456,9 +645,137 @@
     </div>
   </div>
 
+  <!-- Create / Edit Habit Modal -->
+  <div id="habit-modal" class="fixed inset-0 z-50 bg-void/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-cyberpanel border border-cybergreen/60 clip-cyber w-full max-w-lg shadow-2xl overflow-hidden animate-modal glow-green">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-void/60">
+        <h2 id="habit-modal-title" class="text-base font-bold uppercase tracking-widest text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 bg-cybergreen"></span>
+          INSTALL // NEW.HABIT
+        </h2>
+        <button id="habit-modal-close" class="font-mono text-slate-400 hover:text-cyberpink px-2 py-0.5 text-sm transition">[X]</button>
+      </div>
+      <form id="habit-form" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase tracking-wider text-cybergreen mb-1">Habit Title *</label>
+          <input required id="fh-title" type="text" placeholder="e.g., Lesson Prep & Review Notes" class="w-full bg-void border border-slate-700 focus:border-cybergreen focus:outline-none px-3 py-2 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Frequency</label>
+            <select id="fh-freq" class="w-full bg-void border border-slate-700 focus:border-cybergreen focus:outline-none px-2.5 py-2 text-xs text-white">
+              <option value="Daily">Daily</option>
+              <option value="Weekdays">Weekdays (Mon–Fri)</option>
+              <option value="Weekends">Weekends</option>
+              <option value="3x / Week">3x / Week</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">XP Per Check-In</label>
+            <input required id="fh-xp" type="number" min="5" max="500" step="5" value="25" class="w-full bg-void border border-slate-700 focus:border-cybergreen focus:outline-none px-3 py-2 text-xs text-cyberyellow font-bold" />
+          </div>
+        </div>
+
+        <div id="fh-custom-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Target Times / Week</label>
+            <input id="fh-target-week" type="number" min="1" max="14" value="7" class="w-full bg-void border border-slate-700 focus:border-cybergreen focus:outline-none px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Custom Schedule Note</label>
+            <input id="fh-freq-note" type="text" placeholder="e.g., Mon / Wed / Fri mornings" class="w-full bg-void border border-slate-700 focus:border-cybergreen focus:outline-none px-3 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="font-mono">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Attributes (select 1 or more — XP splits evenly)</label>
+          <div id="fh-skills" class="bg-void border border-slate-700 p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fh-skill" value="EDGERUNNER" class="accent-cyberyellow" />
+              <span>EDGERUNNER // LIFE</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fh-skill" value="FIXER" class="accent-amber-400" />
+              <span>FIXER // WORK</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fh-skill" value="NETRUNNER" class="accent-cybercyan" />
+              <span>NETRUNNER // CRAFT</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fh-skill" value="BODY" checked class="accent-cybergreen" />
+              <span>BODY // FITNESS</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fh-skill" value="INTEL" class="accent-purple-400" />
+              <span>INTEL // MIND</span>
+            </label>
+            <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer px-1.5 py-1 hover:bg-cyberhover transition">
+              <input type="checkbox" name="fh-skill" value="STREET" class="accent-cyberpink" />
+              <span>STREET // SOCIAL</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800 font-mono">
+          <button type="button" id="habit-modal-cancel" class="px-4 py-2 text-xs font-semibold bg-void border border-slate-700 text-slate-300 hover:text-white transition clip-cyber-btn">ABORT</button>
+          <button type="submit" id="habit-modal-submit" class="px-4 py-2 text-xs font-bold bg-cybergreen hover:bg-emerald-300 text-void transition clip-cyber-btn uppercase">INITIALIZE</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create New Journal Entry Modal -->
+  <div id="entry-modal" class="fixed inset-0 z-50 bg-void/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-cyberpanel border border-cyberyellow/60 clip-cyber w-full max-w-xl shadow-2xl overflow-hidden animate-modal glow-yellow">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-void/60">
+        <h2 class="text-base font-bold uppercase tracking-widest text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 bg-cyberyellow"></span>
+          RECORD // NEW.ENTRY
+        </h2>
+        <button id="entry-modal-close" class="font-mono text-slate-400 hover:text-cyberpink px-2 py-0.5 text-sm transition">[X]</button>
+      </div>
+      <form id="entry-form" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase tracking-wider text-cyberyellow mb-1">Entry Title *</label>
+          <input required id="fe-title" type="text" placeholder="e.g., End-of-week teaching debrief" class="w-full bg-void border border-slate-700 focus:border-cyberyellow focus:outline-none px-3 py-2 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Tag / Mood</label>
+            <select id="fe-tag" class="w-full bg-void border border-slate-700 focus:border-cyberyellow focus:outline-none px-2.5 py-2 text-xs text-white">
+              <option value="LOG">LOG</option>
+              <option value="WORK">WORK</option>
+              <option value="REFLECTION">REFLECTION</option>
+              <option value="IDEA">IDEA</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date / Time</label>
+            <input id="fe-date" type="datetime-local" class="w-full bg-void border border-slate-700 focus:border-cyberyellow focus:outline-none px-2.5 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Entry Body *</label>
+          <textarea required id="fe-body" rows="6" placeholder="Write your thoughts, logs, wins, or lessons learned..." class="w-full bg-void border border-slate-700 focus:border-cyberyellow focus:outline-none px-3.5 py-2.5 font-mono text-xs text-slate-100 leading-relaxed resize-y"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-800 font-mono">
+          <button type="button" id="entry-modal-cancel" class="px-4 py-2 text-xs font-semibold bg-void border border-slate-700 text-slate-300 hover:text-white transition clip-cyber-btn">ABORT</button>
+          <button type="submit" class="px-4 py-2 text-xs font-bold bg-cyberyellow hover:bg-yellow-300 text-void transition clip-cyber-btn uppercase">SAVE.ENTRY</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirmation Modal (Replaces confirm()) -->
   <div id="confirm-modal" class="fixed inset-0 z-50 bg-void/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-cyberpanel border border-cyberpink/70 clip-cyber w-full max-w-sm shadow-2xl p-5 animate-cyber glow-pink">
+    <div class="bg-cyberpanel border border-cyberpink/70 clip-cyber w-full max-w-sm shadow-2xl p-5 animate-modal glow-pink">
       <h3 id="confirm-title" class="text-base font-bold uppercase tracking-wider text-cyberpink mb-2">WARNING // CONFIRM</h3>
       <p id="confirm-msg" class="font-mono text-xs text-slate-300 mb-4 leading-relaxed"></p>
       <div class="flex justify-end gap-2 font-mono">
@@ -470,7 +787,7 @@
 
   <!-- Attributes Guide Modal -->
   <div id="attributes-modal" class="fixed inset-0 z-50 bg-void/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-cyberpanel border border-cybercyan/60 clip-cyber w-full max-w-lg shadow-2xl overflow-hidden animate-cyber glow-cyan">
+    <div class="bg-cyberpanel border border-cybercyan/60 clip-cyber w-full max-w-lg shadow-2xl overflow-hidden animate-modal glow-cyan">
       <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-void/60">
         <h2 class="text-base font-bold uppercase tracking-widest text-white flex items-center gap-2">
           <span class="w-2.5 h-2.5 bg-cybercyan"></span>
@@ -480,7 +797,7 @@
       </div>
       <div class="p-5 space-y-3 max-h-[75vh] overflow-y-auto font-mono">
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          Earned XP is split evenly across all attributes assigned to a job.
+          Earned XP from Jobs and Habit check-ins is split evenly across all assigned attributes.
         </p>
         <div id="attr-guide-list" class="space-y-2.5"></div>
       </div>
@@ -489,10 +806,11 @@
 
   <script>
     /*************************************************************************
-     * DATA MODEL, CONSTANTS & STARTER CYBERPUNK QUESTS
+     * DATA MODEL, CONSTANTS & STARTER CYBERPUNK DATA
      *************************************************************************/
     const STORAGE_KEY = 'netlog_cyberpunk_save_v2';
-    const SKILLS = ['EDGERUNNER', 'NETRUNNER', 'BODY', 'INTEL', 'STREET'];
+    const SKILLS = ['EDGERUNNER', 'FIXER', 'NETRUNNER', 'BODY', 'INTEL', 'STREET'];
+
     const THEME_PRESETS = [
       {
         id: 'cyan',
@@ -503,39 +821,19 @@
         grid: 'rgba(0, 240, 255, 0.03)',
         toast: 'cyan',
       },
-      {
-        id: 'crimson',
-        label: 'CRIMSON',
-        accent: '#ff0055',
-        accentRgb: '255, 0, 85',
-        secondary: '#ffbe0b',
-        grid: 'rgba(255, 0, 85, 0.035)',
-        toast: 'pink',
-      },
-      {
-        id: 'emerald',
-        label: 'EMERALD',
-        accent: '#00ff9f',
-        accentRgb: '0, 255, 159',
-        secondary: '#00f0ff',
-        grid: 'rgba(0, 255, 159, 0.03)',
-        toast: 'green',
-      },
-      {
-        id: 'amber',
-        label: 'AMBER',
-        accent: '#f59e0b',
-        accentRgb: '245, 158, 11',
-        secondary: '#fde047',
-        grid: 'rgba(245, 158, 11, 0.035)',
-        toast: 'yellow',
-      },
     ];
 
     const CATEGORY_STYLE = {
       'MAIN.JOB': { badge: 'bg-cyberyellow/15 text-cyberyellow border-cyberyellow/50', dot: 'bg-cyberyellow' },
       'SIDE.GIG': { badge: 'bg-cybercyan/15 text-cybercyan border-cybercyan/50',       dot: 'bg-cybercyan' },
       'BOUNTY':   { badge: 'bg-cyberpink/15 text-cyberpink border-cyberpink/50',       dot: 'bg-cyberpink' },
+    };
+
+    const ENTRY_TAG_STYLE = {
+      LOG:        'bg-cybercyan/15 text-cybercyan border-cybercyan/50',
+      WORK:       'bg-amber-400/15 text-amber-400 border-amber-400/50',
+      REFLECTION: 'bg-purple-400/15 text-purple-400 border-purple-400/50',
+      IDEA:       'bg-cyberyellow/15 text-cyberyellow border-cyberyellow/50',
     };
 
     const SKILL_META = {
@@ -545,6 +843,13 @@
         bar: 'bg-cyberyellow',
         border: 'border-cyberyellow/50',
         desc: 'General life improvements and major milestones—paying off debts, clearing a mortgage, getting married, moving, and building long-term stability.',
+      },
+      FIXER: {
+        sub: 'WORK',
+        color: 'text-amber-400',
+        bar: 'bg-amber-400',
+        border: 'border-amber-400/50',
+        desc: 'Career growth, online teaching sessions, lesson observations, income targets, professional milestones, and work projects.',
       },
       NETRUNNER: {
         sub: 'CRAFT',
@@ -576,12 +881,94 @@
       },
     };
 
+    /*************************************************************************
+     * DATE & UTILITY HELPERS
+     *************************************************************************/
     function escapeHtml(str) {
-      return String(str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function getDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getDateOffsetKey(daysAgo) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() - daysAgo);
+      return getDateKey(d);
+    }
+
+    function getDateTimeLocalValue(ts = Date.now()) {
+      const d = new Date(ts);
+      const offset = d.getTimezoneOffset();
+      const local = new Date(d.getTime() - offset * 60000);
+      return local.toISOString().slice(0, 16);
+    }
+
+    function formatDisplayDate(ts) {
+      const d = new Date(ts);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatDisplayDateTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function getDueMeta(dueDateStr, status) {
+      if (!dueDateStr) return null;
+      const todayKey = getDateKey();
+      const [ty, tm, td] = todayKey.split('-').map(Number);
+      const [dy, dm, dd] = dueDateStr.split('-').map(Number);
+      if (!dy || !dm || !dd) return null;
+
+      const todayMs = new Date(ty, tm - 1, td).getTime();
+      const dueMs = new Date(dy, dm - 1, dd).getTime();
+      const diffDays = Math.round((dueMs - todayMs) / 86400000);
+      const shortLabel = new Date(dy, dm - 1, dd).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+      if (status === 'completed') {
+        return {
+          text: `DUE ${shortLabel}`,
+          cls: 'border-cybergreen/40 bg-cybergreen/10 text-cybergreen',
+        };
+      }
+      if (diffDays < 0) {
+        return {
+          text: `OVERDUE ${Math.abs(diffDays)}D`,
+          cls: 'border-cyberpink/70 bg-cyberpink/15 text-cyberpink',
+        };
+      }
+      if (diffDays === 0) {
+        return {
+          text: 'DUE TODAY',
+          cls: 'border-cyberyellow/70 bg-cyberyellow/15 text-cyberyellow',
+        };
+      }
+      if (diffDays <= 3) {
+        return {
+          text: `DUE IN ${diffDays}D`,
+          cls: 'border-cyberyellow/50 bg-cyberyellow/10 text-cyberyellow',
+        };
+      }
+      return {
+        text: `DUE ${shortLabel}`,
+        cls: 'border-cybercyan/35 bg-void text-slate-300',
+      };
     }
 
     function showToast(message, type = 'cyan') {
@@ -604,11 +991,20 @@
       }, 2400);
     }
 
-    function getQuestSkills(quest) {
-      const raw = Array.isArray(quest.skills) && quest.skills.length > 0
-        ? quest.skills
-        : (quest.skill ? [quest.skill] : ['STREET']);
+    function normalizeSkillName(skill) {
+      if (skill === 'CORPO') return 'EDGERUNNER';
+      return SKILLS.includes(skill) ? skill : 'STREET';
+    }
+
+    function getAssignedSkills(item) {
+      const raw = Array.isArray(item.skills) && item.skills.length > 0
+        ? item.skills
+        : (item.skill ? [item.skill] : ['STREET']);
       return Array.from(new Set(raw.map(normalizeSkillName)));
+    }
+
+    function getQuestSkills(quest) {
+      return getAssignedSkills(quest);
     }
 
     function calculateQuestEarnedXP(quest) {
@@ -619,6 +1015,36 @@
       return Math.round((done / stages.length) * quest.xp);
     }
 
+    function calculateHabitStreak(habit) {
+      const log = Array.isArray(habit.history) ? new Set(habit.history) : new Set();
+      let streak = 0;
+      // If today is done, start from today; otherwise check from yesterday so streak doesn't flash 0 mid-day.
+      let offset = log.has(getDateOffsetKey(0)) ? 0 : 1;
+      while (log.has(getDateOffsetKey(offset))) {
+        streak += 1;
+        offset += 1;
+      }
+      return streak;
+    }
+
+    function getHabitWeeklyCount(habit) {
+      const log = Array.isArray(habit.history) ? new Set(habit.history) : new Set();
+      let count = 0;
+      for (let i = 0; i < 7; i += 1) {
+        if (log.has(getDateOffsetKey(i))) count += 1;
+      }
+      return count;
+    }
+
+    function getDefaultTargetForFreq(freq) {
+      if (freq === 'Daily') return 7;
+      if (freq === 'Weekdays') return 5;
+      if (freq === 'Weekends') return 2;
+      if (freq === '3x / Week') return 3;
+      if (freq === 'Weekly') return 1;
+      return 3;
+    }
+
     function computeStats() {
       const xpPerLevel = 250;
       const skillXpPerLevel = 150;
@@ -627,6 +1053,7 @@
       const skillXP = {};
       SKILLS.forEach(s => (skillXP[s] = 0));
 
+      // Quest XP
       state.quests.forEach(q => {
         const earned = calculateQuestEarnedXP(q);
         totalXP += earned;
@@ -635,9 +1062,19 @@
         const assigned = getQuestSkills(q);
         const splitXP = earned / Math.max(1, assigned.length);
         assigned.forEach(sk => {
-          if (skillXP[sk] !== undefined) {
-            skillXP[sk] += splitXP;
-          }
+          if (skillXP[sk] !== undefined) skillXP[sk] += splitXP;
+        });
+      });
+
+      // Habit Check-In XP
+      (state.habits || []).forEach(h => {
+        const checkIns = Array.isArray(h.history) ? h.history.length : 0;
+        const earned = checkIns * (Number(h.xp) || 0);
+        totalXP += earned;
+        const assigned = getAssignedSkills(h);
+        const splitXP = earned / Math.max(1, assigned.length);
+        assigned.forEach(sk => {
+          if (skillXP[sk] !== undefined) skillXP[sk] += splitXP;
         });
       });
 
@@ -676,6 +1113,66 @@
       }
     }
 
+    /*************************************************************************
+     * STARTER DEMO DATA (Jobs, Habits, Journal Entries)
+     *************************************************************************/
+    function createDemoHabits() {
+      return [
+        {
+          id: 'h-1',
+          title: 'Lesson Prep & Teaching Debrief',
+          frequency: 'Weekdays',
+          targetPerWeek: 5,
+          freqNote: 'Before first online session',
+          xp: 30,
+          skills: ['FIXER', 'INTEL'],
+          history: [getDateOffsetKey(2), getDateOffsetKey(1)],
+          createdAt: Date.now() - 86400000 * 5,
+        },
+        {
+          id: 'h-2',
+          title: 'Morning Mobility & Bodyweight Set',
+          frequency: 'Daily',
+          targetPerWeek: 7,
+          freqNote: '15 min right after waking up',
+          xp: 25,
+          skills: ['BODY'],
+          history: [getDateOffsetKey(3), getDateOffsetKey(2), getDateOffsetKey(1)],
+          createdAt: Date.now() - 86400000 * 6,
+        },
+        {
+          id: 'h-3',
+          title: 'Target Language Shadowing',
+          frequency: '3x / Week',
+          targetPerWeek: 3,
+          freqNote: 'Mon / Wed / Fri audio drill',
+          xp: 35,
+          skills: ['INTEL', 'STREET'],
+          history: [getDateOffsetKey(4), getDateOffsetKey(1)],
+          createdAt: Date.now() - 86400000 * 8,
+        },
+      ];
+    }
+
+    function createDemoEntries() {
+      return [
+        {
+          id: 'e-1',
+          title: 'System Boot // Q4 Work & Life Focus',
+          tag: 'WORK',
+          body: 'Dialed in the new FIXER // WORK attribute to track online teaching prep, session observations, and weekly goals separately from personal milestones.\n\nNext priority: stay consistent with the weekday prep habit and close out the active web tracker job before the due date.',
+          createdAt: Date.now() - 86400000 * 1,
+        },
+        {
+          id: 'e-2',
+          title: 'Quick Reset & Momentum Reflection',
+          tag: 'REFLECTION',
+          body: 'Small daily check-ins keep momentum alive far better than waiting for one huge burst of energy. Keeping sessions short, focused, and logged right here keeps the mental RAM clear.',
+          createdAt: Date.now() - 86400000 * 3,
+        },
+      ];
+    }
+
     function createDemoData() {
       return {
         quests: [
@@ -686,6 +1183,7 @@
             skill: 'NETRUNNER',
             skills: ['NETRUNNER'],
             xp: 300,
+            dueDate: getDateOffsetKey(-5),
             status: 'active',
             pinned: true,
             description: 'Architect and ship a crisp, responsive web application that eliminates manual spreadsheets and showcases sharp engineering.',
@@ -705,6 +1203,7 @@
             skill: 'INTEL',
             skills: ['INTEL'],
             xp: 400,
+            dueDate: '',
             status: 'active',
             pinned: false,
             description: 'Install daily immersion protocols to comfortably hold a 10-minute unscripted conversation in your target language.',
@@ -723,6 +1222,7 @@
             skill: 'EDGERUNNER',
             skills: ['EDGERUNNER'],
             xp: 180,
+            dueDate: getDateOffsetKey(-1),
             status: 'active',
             pinned: false,
             description: 'Map out a concrete payoff timeline for existing debts and set up automated principal milestones toward clearing the mortgage.',
@@ -741,6 +1241,7 @@
             skill: 'BODY',
             skills: ['BODY'],
             xp: 100,
+            dueDate: getDateOffsetKey(0),
             status: 'active',
             pinned: true,
             description: 'Execute a sharp morning strength and mobility routine to keep stamina and mental focus peaking.',
@@ -759,6 +1260,7 @@
             skill: 'STREET',
             skills: ['STREET'],
             xp: 120,
+            dueDate: '',
             status: 'completed',
             pinned: false,
             description: 'Disconnect from the net for one full day, explore a new sector, and reset cognitive load.',
@@ -770,11 +1272,18 @@
             createdAt: Date.now() - 86400000 * 7,
           },
         ],
+        habits: createDemoHabits(),
+        entries: createDemoEntries(),
         ui: {
+          activeView: 'jobs',
           statusTab: 'active',
           categoryFilter: 'All',
           search: '',
           selectedId: 'q-main-1',
+          habitFreqFilter: 'All',
+          entryTagFilter: 'All',
+          entrySearch: '',
+          selectedEntryId: 'e-1',
           scanlines: true,
           lightMode: false,
           theme: 'cyan',
@@ -785,44 +1294,54 @@
     }
 
     /*************************************************************************
-     * STATE MANAGEMENT & PERSISTENCE
+     * STATE MANAGEMENT & PERSISTENCE (Compatible with netlog_cyberpunk_save_v2)
      *************************************************************************/
     let state = loadState();
 
-    function normalizeSkillName(skill) {
-      if (skill === 'CORPO') return 'EDGERUNNER';
-      return SKILLS.includes(skill) ? skill : 'STREET';
-    }
-
     function loadState() {
+      const defaults = createDemoData();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.quests)) {
             const migratedQuests = parsed.quests.map(q => {
-              const rawSkills = Array.isArray(q.skills) && q.skills.length > 0
-                ? q.skills
-                : (q.skill ? [q.skill] : ['STREET']);
-              const skills = Array.from(new Set(rawSkills.map(normalizeSkillName)));
+              const skills = getAssignedSkills(q);
               return {
                 ...q,
+                dueDate: q.dueDate || '',
                 skills,
                 skill: skills[0],
               };
             });
+            const habits = Array.isArray(parsed.habits) && parsed.habits.length > 0
+              ? parsed.habits.map(h => ({
+                  ...h,
+                  skills: getAssignedSkills(h),
+                  history: Array.isArray(h.history) ? h.history : [],
+                }))
+              : createDemoHabits();
+            const entries = Array.isArray(parsed.entries) && parsed.entries.length > 0
+              ? parsed.entries
+              : createDemoEntries();
+
             return {
-              ...createDemoData(),
+              ...defaults,
               ...parsed,
               quests: migratedQuests,
-              ui: { ...createDemoData().ui, ...(parsed.ui || {}) },
+              habits,
+              entries,
+              ui: {
+                ...defaults.ui,
+                ...(parsed.ui || {}),
+              },
             };
           }
         }
       } catch (err) {
         console.warn('Failed to load save from localStorage:', err);
       }
-      return createDemoData();
+      return defaults;
     }
 
     function saveState() {
@@ -875,32 +1394,68 @@
       root.style.setProperty('--cyber-accent-rgb', preset.accentRgb);
       root.style.setProperty('--cyber-secondary', preset.secondary);
       root.style.setProperty('--cyber-grid', preset.grid);
-
-      const hud = document.getElementById('player-hud');
-      if (hud) {
-        hud.style.borderBottomColor = `rgba(${preset.accentRgb}, 0.35)`;
-      }
-
-      const attrBtn = document.getElementById('btn-attributes');
-      if (attrBtn) {
-        attrBtn.style.color = preset.accent;
-        attrBtn.style.borderColor = `rgba(${preset.accentRgb}, 0.55)`;
-      }
-
-      const listPanel = document.querySelector('main section:first-child');
-      if (listPanel) {
-        listPanel.style.borderColor = `rgba(${preset.accentRgb}, 0.35)`;
-      }
-
-      const detailPanel = document.getElementById('quest-detail-panel');
-      if (detailPanel) {
-        detailPanel.style.borderColor = `rgba(${preset.accentRgb}, 0.28)`;
-      }
     }
 
     /*************************************************************************
-     * RENDERING FUNCTIONS
+     * VIEW SWITCHER & PRIMARY RENDERING
      *************************************************************************/
+    let lastRenderedView = null;
+
+    function renderViewSwitcher() {
+      const active = state.ui.activeView || 'jobs';
+      document.getElementById('count-jobs').textContent = state.quests.filter(q => q.status === 'active').length;
+      document.getElementById('count-habits').textContent = state.habits.length;
+      document.getElementById('count-entries').textContent = state.entries.length;
+      document.getElementById('view-date-label').textContent = new Date().toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
+
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        const isActive = btn.dataset.view === active;
+        btn.className = `view-tab px-3.5 py-1.5 border transition flex items-center gap-2 clip-cyber-btn whitespace-nowrap ${
+          isActive
+            ? 'bg-cybercyan/15 border-cybercyan text-cybercyan shadow-[0_0_12px_rgba(0,240,255,0.22)]'
+            : 'bg-void border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-100'
+        }`;
+      });
+
+      const primaryBtn = document.getElementById('btn-new-quest');
+      if (primaryBtn) {
+        if (active === 'habits') {
+          primaryBtn.textContent = '+ NEW.HABIT';
+          primaryBtn.className = 'px-3.5 py-1.5 text-[11px] font-bold bg-cybergreen hover:bg-emerald-300 text-void transition flex items-center gap-1.5 clip-cyber-btn glow-green uppercase tracking-wider';
+        } else if (active === 'entries') {
+          primaryBtn.textContent = '+ NEW.ENTRY';
+          primaryBtn.className = 'px-3.5 py-1.5 text-[11px] font-bold bg-cyberyellow hover:bg-yellow-300 text-void transition flex items-center gap-1.5 clip-cyber-btn glow-yellow uppercase tracking-wider';
+        } else {
+          primaryBtn.textContent = '+ NEW.JOB';
+          primaryBtn.className = 'px-3.5 py-1.5 text-[11px] font-bold bg-cyberyellow hover:bg-yellow-300 text-void transition flex items-center gap-1.5 clip-cyber-btn glow-yellow uppercase tracking-wider';
+        }
+      }
+
+      const views = {
+        jobs: document.getElementById('view-jobs'),
+        habits: document.getElementById('view-habits'),
+        entries: document.getElementById('view-entries'),
+      };
+
+      Object.entries(views).forEach(([key, el]) => {
+        if (key === active) {
+          el.classList.remove('hidden');
+          if (lastRenderedView !== active) {
+            el.classList.remove('animate-view');
+            void el.offsetWidth;
+            el.classList.add('animate-view');
+          }
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+      lastRenderedView = active;
+    }
+
     function renderAll() {
       applyScanlinePref();
       applyColorModePref();
@@ -908,9 +1463,12 @@
       const stats = computeStats();
       checkLevelUp(stats.level);
       renderHUD(stats);
+      renderViewSwitcher();
       renderFilters();
       renderQuestList();
       renderQuestDetail();
+      renderHabits();
+      renderEntries();
       saveState();
     }
 
@@ -941,6 +1499,9 @@
       }).join('');
     }
 
+    /*************************************************************************
+     * JOBS VIEW RENDERING
+     *************************************************************************/
     function renderFilters() {
       document.querySelectorAll('.status-tab').forEach(btn => {
         const active = btn.dataset.status === state.ui.statusTab;
@@ -963,7 +1524,7 @@
 
     function getFilteredQuests() {
       const { statusTab, categoryFilter, search } = state.ui;
-      const q = search.trim().toLowerCase();
+      const q = (search || '').trim().toLowerCase();
 
       return state.quests.filter(quest => {
         if (statusTab === 'tracked') {
@@ -1003,12 +1564,13 @@
       listEl.innerHTML = quests.map(quest => {
         const isSelected = quest.id === state.ui.selectedId;
         const catStyle = CATEGORY_STYLE[quest.category] || CATEGORY_STYLE['SIDE.GIG'];
+        const dueMeta = getDueMeta(quest.dueDate, quest.status);
         const done = quest.stages.filter(s => s.done).length;
         const total = quest.stages.length;
         const pct = total ? Math.round((done / total) * 100) : (quest.status === 'completed' ? 100 : 0);
 
         return `
-          <button data-quest-id="${quest.id}" class="quest-card w-full text-left p-3 border transition group clip-cyber-sm ${
+          <button data-quest-id="${quest.id}" class="quest-card cyber-card-hover w-full text-left p-3 border group clip-cyber-sm ${
             isSelected
               ? 'bg-cyberhover border-cybercyan glow-cyan'
               : 'bg-void/80 border-slate-800 hover:border-cybercyan/50 hover:bg-cyberhover'
@@ -1021,8 +1583,11 @@
               ${quest.pinned ? `<span class="font-mono text-[9px] font-bold text-cyberyellow shrink-0">[PIN]</span>` : ''}
             </div>
 
-            <div class="flex items-center justify-between font-mono text-[10px] mb-2">
-              <span class="px-1.5 py-0.5 border ${catStyle.badge}">${escapeHtml(quest.category)}</span>
+            <div class="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 border ${catStyle.badge}">${escapeHtml(quest.category)}</span>
+                ${dueMeta ? `<span class="px-1.5 py-0.5 border text-[9px] font-bold ${dueMeta.cls}">${escapeHtml(dueMeta.text)}</span>` : ''}
+              </div>
               <span class="text-cybergreen font-bold">+${quest.xp} XP</span>
             </div>
 
@@ -1051,6 +1616,10 @@
       const panel = document.getElementById('quest-detail-panel');
       const quest = state.quests.find(q => q.id === state.ui.selectedId);
 
+      panel.classList.remove('animate-detail');
+      void panel.offsetWidth;
+      panel.classList.add('animate-detail');
+
       if (!quest) {
         panel.innerHTML = `
           <div class="flex-1 flex flex-col items-center justify-center text-center py-16 px-4 font-mono">
@@ -1058,7 +1627,7 @@
               //
             </div>
             <h2 class="text-sm font-bold text-white uppercase tracking-widest mb-1">AWAITING SELECTION</h2>
-            <p class="text-[11px] text-slate-500 max-w-xs">Select a job node from the left panel to inspect objectives, update notes, and claim XP.</p>
+            <p class="text-[11px] text-slate-500 max-w-xs">Select a job node from the left panel to inspect objectives, update notes, set due dates, and claim XP.</p>
           </div>
         `;
         return;
@@ -1066,6 +1635,7 @@
 
       const catStyle = CATEGORY_STYLE[quest.category] || CATEGORY_STYLE['SIDE.GIG'];
       const assignedSkills = getQuestSkills(quest);
+      const dueMeta = getDueMeta(quest.dueDate, quest.status);
       const done = quest.stages.filter(s => s.done).length;
       const total = quest.stages.length;
       const pct = total ? Math.round((done / total) * 100) : (quest.status === 'completed' ? 100 : 0);
@@ -1082,6 +1652,7 @@
                 return `<span class="px-2 py-0.5 border ${meta.border} bg-void ${meta.color}">${escapeHtml(sk)} // ${meta.sub}</span>`;
               }).join('')}
               <span class="px-2 py-0.5 border border-cybergreen/40 bg-cybergreen/10 text-cybergreen">${earnedXP} / ${quest.xp} XP</span>
+              ${dueMeta ? `<span class="px-2 py-0.5 border ${dueMeta.cls}">${escapeHtml(dueMeta.text)}</span>` : ''}
               <span class="px-2 py-0.5 bg-slate-800 text-slate-300 tracking-wider">${quest.status}</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-wide">${escapeHtml(quest.title)}</h2>
@@ -1114,6 +1685,16 @@
               DEL
             </button>
           </div>
+        </div>
+
+        <!-- Inline Due Date Control -->
+        <div class="py-3 border-b border-slate-800 flex flex-wrap items-center gap-3 font-mono text-[11px]">
+          <label for="detail-due" class="text-[10px] font-bold uppercase tracking-widest text-slate-400">DUE.DATE //</label>
+          <input id="detail-due" type="date" value="${escapeHtml(quest.dueDate || '')}" class="bg-void border border-slate-700 focus:border-cybercyan focus:outline-none px-2.5 py-1 text-xs text-white" />
+          ${quest.dueDate
+            ? `<button id="act-clear-due" class="px-2 py-1 border border-slate-700 text-[10px] text-slate-400 hover:text-cyberpink hover:border-cyberpink transition clip-cyber-btn">CLEAR</button>`
+            : `<span class="text-[10px] text-slate-500">No deadline set</span>`
+          }
         </div>
 
         <!-- Editable Description -->
@@ -1160,7 +1741,7 @@
         <!-- Lore / Journal Notes -->
         <div class="pt-4 flex-1 flex flex-col">
           <div class="flex items-center justify-between mb-1.5 font-mono">
-            <label class="text-[10px] font-bold uppercase tracking-widest text-cyberyellow">DATALOG // LORE & NOTES</label>
+            <label class="text-[10px] font-bold uppercase tracking-widest text-cyberyellow">DATALOG // LORE &amp; NOTES</label>
             <span id="notes-saved-badge" class="text-[10px] text-cybergreen opacity-0 transition-opacity">SYNCED</span>
           </div>
           <textarea id="detail-notes" rows="4" placeholder="Record intel, links, next steps, or debrief notes..." class="w-full flex-1 bg-void/90 border border-slate-800 focus:border-cyberyellow focus:outline-none px-3.5 py-2.5 font-mono text-xs text-slate-200 leading-relaxed resize-y"></textarea>
@@ -1177,6 +1758,22 @@
       document.getElementById('act-edit').addEventListener('click', () => {
         openEditQuestModal(quest);
       });
+
+      const dueInput = document.getElementById('detail-due');
+      dueInput.addEventListener('change', e => {
+        quest.dueDate = e.target.value;
+        showToast(quest.dueDate ? `DUE DATE SET // ${quest.dueDate}` : 'DUE DATE CLEARED', 'cyan');
+        renderAll();
+      });
+
+      const clearDueBtn = document.getElementById('act-clear-due');
+      if (clearDueBtn) {
+        clearDueBtn.addEventListener('click', () => {
+          quest.dueDate = '';
+          showToast('DUE DATE CLEARED', 'cyan');
+          renderAll();
+        });
+      }
 
       const completeBtn = document.getElementById('act-complete');
       if (completeBtn) {
@@ -1267,7 +1864,347 @@
     }
 
     /*************************************************************************
-     * GLOBAL EVENT LISTENERS
+     * HABITS VIEW RENDERING
+     *************************************************************************/
+    function renderHabits() {
+      const todayKey = getDateKey();
+      const freqFilter = state.ui.habitFreqFilter || 'All';
+
+      document.querySelectorAll('.habit-freq-pill').forEach(btn => {
+        const active = btn.dataset.freq === freqFilter;
+        btn.className = `habit-freq-pill px-3 py-1.5 border transition clip-cyber-btn whitespace-nowrap ${
+          active
+            ? 'bg-cybergreen/15 border-cybergreen text-cybergreen'
+            : 'bg-cyberpanel border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-100'
+        }`;
+      });
+
+      const doneTodayCount = state.habits.filter(h => (h.history || []).includes(todayKey)).length;
+      document.getElementById('habits-summary-badge').textContent = `TODAY: ${doneTodayCount} / ${state.habits.length}`;
+
+      const filtered = state.habits.filter(h => freqFilter === 'All' || h.frequency === freqFilter);
+      const grid = document.getElementById('habits-grid');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 px-4 border border-dashed border-slate-700 bg-cyberpanel/60 font-mono clip-cyber">
+            <p class="text-xs font-bold text-slate-300 mb-1">NO HABIT PROTOCOLS FOUND</p>
+            <p class="text-[11px] text-slate-500">Create a new habit or switch frequency filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Build last 7 days labels (oldest -> today)
+      const last7 = [];
+      for (let i = 6; i >= 0; i -= 1) {
+        const d = new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() - i);
+        last7.push({
+          key: getDateKey(d),
+          label: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
+          isToday: i === 0,
+        });
+      }
+
+      grid.innerHTML = filtered.map(habit => {
+        const historySet = new Set(habit.history || []);
+        const isDoneToday = historySet.has(todayKey);
+        const streak = calculateHabitStreak(habit);
+        const weeklyCount = getHabitWeeklyCount(habit);
+        const target = habit.targetPerWeek || getDefaultTargetForFreq(habit.frequency);
+        const weekPct = Math.min(100, Math.round((weeklyCount / Math.max(1, target)) * 100));
+        const skills = getAssignedSkills(habit);
+
+        return `
+          <div class="cyber-card-hover bg-cyberpanel/95 border ${isDoneToday ? 'border-cybergreen/70 glow-green' : 'border-slate-800 hover:border-cybercyan/50'} clip-cyber p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[9px] font-bold uppercase mb-1.5">
+                  <span class="px-1.5 py-0.5 border border-cybercyan/40 bg-cybercyan/10 text-cybercyan">${escapeHtml(habit.frequency)}</span>
+                  <span class="px-1.5 py-0.5 border border-cyberyellow/40 bg-cyberyellow/10 text-cyberyellow">+${habit.xp} XP</span>
+                  ${streak > 0 ? `<span class="px-1.5 py-0.5 border border-cybergreen/50 bg-cybergreen/15 text-cybergreen">STREAK ${streak}D</span>` : ''}
+                </div>
+                <h3 class="text-lg font-bold text-white leading-tight">${escapeHtml(habit.title)}</h3>
+                ${habit.freqNote ? `<p class="font-mono text-[10px] text-slate-400 mt-0.5">${escapeHtml(habit.freqNote)}</p>` : ''}
+              </div>
+              <button data-habit-toggle="${habit.id}" class="habit-toggle-btn w-10 h-10 border flex items-center justify-center shrink-0 transition font-mono text-base font-bold clip-cyber-btn ${
+                isDoneToday
+                  ? 'bg-cybergreen border-cybergreen text-void glow-green'
+                  : 'bg-void border-slate-600 text-slate-400 hover:border-cybergreen hover:text-cybergreen'
+              }" title="${isDoneToday ? 'Undo today check-in' : 'Complete today'}">
+                ${isDoneToday ? '✓' : '+'}
+              </button>
+            </div>
+
+            <!-- Assigned Attributes -->
+            <div class="flex flex-wrap gap-1.5 font-mono text-[9px] font-bold uppercase">
+              ${skills.map(sk => {
+                const meta = SKILL_META[sk] || SKILL_META.STREET;
+                return `<span class="px-1.5 py-0.5 border ${meta.border} bg-void ${meta.color}">${escapeHtml(sk)} // ${meta.sub}</span>`;
+              }).join('')}
+            </div>
+
+            <!-- Weekly Progress -->
+            <div class="space-y-1 font-mono">
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>7-DAY TARGET</span>
+                <span class="${weeklyCount >= target ? 'text-cybergreen font-bold' : 'text-slate-200'}">${weeklyCount} / ${target}</span>
+              </div>
+              <div class="w-full h-1.5 bg-void border border-slate-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-cybercyan to-cybergreen transition-all duration-300" style="width:${weekPct}%"></div>
+              </div>
+            </div>
+
+            <!-- Last 7 Days Dots -->
+            <div class="flex items-center justify-between gap-1 pt-1">
+              ${last7.map(day => {
+                const checked = historySet.has(day.key);
+                return `
+                  <button data-habit-day="${habit.id}|${day.key}" class="flex-1 py-1.5 border font-mono text-[9px] font-bold transition clip-cyber-btn ${
+                    checked
+                      ? 'bg-cybergreen/20 border-cybergreen text-cybergreen'
+                      : day.isToday
+                        ? 'bg-void border-cybercyan/60 text-cybercyan'
+                        : 'bg-void border-slate-800 text-slate-500 hover:border-slate-600'
+                  }" title="Toggle ${day.key}">
+                    ${day.label}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800/80 font-mono text-[10px]">
+              <button data-habit-edit="${habit.id}" class="px-2.5 py-1 bg-void border border-cybercyan/50 text-cybercyan hover:bg-cybercyan/15 transition clip-cyber-btn">EDIT</button>
+              <button data-habit-del="${habit.id}" class="px-2.5 py-1 bg-void border border-slate-700 text-slate-400 hover:text-cyberpink hover:border-cyberpink transition clip-cyber-btn">DEL</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-habit-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const habit = state.habits.find(h => h.id === btn.dataset.habitToggle);
+          if (!habit) return;
+          toggleHabitDate(habit, getDateKey());
+        });
+      });
+
+      grid.querySelectorAll('[data-habit-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [id, dayKey] = btn.dataset.habitDay.split('|');
+          const habit = state.habits.find(h => h.id === id);
+          if (!habit) return;
+          toggleHabitDate(habit, dayKey);
+        });
+      });
+
+      grid.querySelectorAll('[data-habit-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const habit = state.habits.find(h => h.id === btn.dataset.habitEdit);
+          if (habit) openEditHabitModal(habit);
+        });
+      });
+
+      grid.querySelectorAll('[data-habit-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const habit = state.habits.find(h => h.id === btn.dataset.habitDel);
+          if (!habit) return;
+          openConfirm('PURGE HABIT?', `Remove "${habit.title}" and its check-in history?`, () => {
+            state.habits = state.habits.filter(h => h.id !== habit.id);
+            showToast('HABIT REMOVED', 'pink');
+            renderAll();
+          });
+        });
+      });
+    }
+
+    function toggleHabitDate(habit, dayKey) {
+      if (!Array.isArray(habit.history)) habit.history = [];
+      const idx = habit.history.indexOf(dayKey);
+      if (idx >= 0) {
+        habit.history.splice(idx, 1);
+        showToast(`CHECK-IN REMOVED (${dayKey})`, 'cyan');
+      } else {
+        habit.history.push(dayKey);
+        showToast(`HABIT LOGGED // +${habit.xp} XP`, 'green');
+      }
+      renderAll();
+
+      // Trigger celebratory pop on the newly checked today button
+      if (idx < 0 && dayKey === getDateKey()) {
+        const btn = document.querySelector(`[data-habit-toggle="${habit.id}"]`);
+        if (btn) {
+          btn.classList.remove('animate-check-pop');
+          void btn.offsetWidth;
+          btn.classList.add('animate-check-pop');
+        }
+      }
+    }
+
+    /*************************************************************************
+     * JOURNAL / DATALOG ENTRIES VIEW RENDERING
+     *************************************************************************/
+    function getFilteredEntries() {
+      const tag = state.ui.entryTagFilter || 'All';
+      const q = (state.ui.entrySearch || '').trim().toLowerCase();
+      return state.entries.filter(entry => {
+        if (tag !== 'All' && entry.tag !== tag) return false;
+        if (q) {
+          const hay = `${entry.title} ${entry.body} ${entry.tag}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    function renderEntries() {
+      const tagFilter = state.ui.entryTagFilter || 'All';
+      document.querySelectorAll('.entry-tag-pill').forEach(btn => {
+        const active = btn.dataset.tag === tagFilter;
+        btn.className = `entry-tag-pill px-2.5 py-1 border transition whitespace-nowrap clip-cyber-btn ${
+          active
+            ? 'bg-cyberyellow/15 border-cyberyellow text-cyberyellow'
+            : 'bg-void border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+        }`;
+      });
+
+      const listEl = document.getElementById('entries-list');
+      const entries = getFilteredEntries();
+
+      if (entries.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 px-4 border border-dashed border-slate-700 font-mono">
+            <p class="text-xs font-bold text-slate-400 mb-1">NO DATALOG ENTRIES</p>
+            <p class="text-[10px] text-slate-500">Click + NEW to write your first entry.</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = entries.map(entry => {
+          const isSelected = entry.id === state.ui.selectedEntryId;
+          const tagCls = ENTRY_TAG_STYLE[entry.tag] || ENTRY_TAG_STYLE.LOG;
+          const snippet = (entry.body || '').replace(/\s+/g, ' ').slice(0, 72);
+          return `
+            <button data-entry-id="${entry.id}" class="entry-card cyber-card-hover w-full text-left p-3 border clip-cyber-sm ${
+              isSelected
+                ? 'bg-cyberhover border-cyberyellow glow-yellow'
+                : 'bg-void/80 border-slate-800 hover:border-cybercyan/50 hover:bg-cyberhover'
+            }">
+              <div class="flex items-center justify-between gap-2 font-mono text-[9px] font-bold uppercase mb-1">
+                <span class="px-1.5 py-0.5 border ${tagCls}">${escapeHtml(entry.tag || 'LOG')}</span>
+                <span class="text-slate-400">${escapeHtml(formatDisplayDate(entry.createdAt))}</span>
+              </div>
+              <h3 class="text-sm font-bold text-white truncate">${escapeHtml(entry.title)}</h3>
+              <p class="font-mono text-[10px] text-slate-400 mt-1 line-clamp-2">${escapeHtml(snippet)}${(entry.body || '').length > 72 ? '…' : ''}</p>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.entry-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ui.selectedEntryId = btn.dataset.entryId;
+            renderEntries();
+            saveState();
+          });
+        });
+      }
+
+      renderEntryDetail();
+    }
+
+    function renderEntryDetail() {
+      const panel = document.getElementById('entry-detail-panel');
+      const entry = state.entries.find(e => e.id === state.ui.selectedEntryId);
+
+      panel.classList.remove('animate-detail');
+      void panel.offsetWidth;
+      panel.classList.add('animate-detail');
+
+      if (!entry) {
+        panel.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-16 px-4 font-mono">
+            <div class="w-12 h-12 border border-cyberyellow/40 flex items-center justify-center mb-4 text-cyberyellow text-lg font-bold clip-cyber-sm">
+              //
+            </div>
+            <h2 class="text-sm font-bold text-white uppercase tracking-widest mb-1">SELECT OR WRITE AN ENTRY</h2>
+            <p class="text-[11px] text-slate-500 max-w-xs mb-4">Record work debriefs, reflections, ideas, and daily logs with automatic local saving.</p>
+            <button id="empty-new-entry" class="px-4 py-2 text-xs font-bold bg-cyberyellow hover:bg-yellow-300 text-void transition clip-cyber-btn glow-yellow uppercase">+ NEW.ENTRY</button>
+          </div>
+        `;
+        const btn = document.getElementById('empty-new-entry');
+        if (btn) btn.addEventListener('click', openEntryModal);
+        return;
+      }
+
+      panel.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800">
+          <div class="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+            <select id="ed-tag" class="bg-void border border-slate-700 focus:border-cyberyellow focus:outline-none px-2.5 py-1 text-cyberyellow font-bold uppercase">
+              ${['LOG', 'WORK', 'REFLECTION', 'IDEA'].map(t => `<option value="${t}" ${entry.tag === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+            <span class="text-slate-400 px-2 py-1 bg-void border border-slate-800">${escapeHtml(formatDisplayDateTime(entry.createdAt))}</span>
+            <span id="entry-saved-badge" class="text-cybergreen opacity-0 transition-opacity font-bold">SYNCED</span>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-[11px]">
+            <button id="ed-delete" class="px-3 py-1.5 bg-void border border-slate-700 text-slate-400 hover:text-cyberpink hover:border-cyberpink transition clip-cyber-btn">DEL</button>
+          </div>
+        </div>
+
+        <div class="py-4 border-b border-slate-800">
+          <label class="block font-mono text-[10px] font-bold uppercase tracking-widest text-cybercyan mb-1.5">TITLE</label>
+          <input id="ed-title" type="text" value="${escapeHtml(entry.title)}" class="w-full bg-void/90 border border-slate-800 focus:border-cyberyellow focus:outline-none px-3.5 py-2.5 text-xl font-bold text-white" />
+        </div>
+
+        <div class="pt-4 flex-1 flex flex-col">
+          <label class="block font-mono text-[10px] font-bold uppercase tracking-widest text-cyberyellow mb-1.5">DATALOG // BODY</label>
+          <textarea id="ed-body" rows="12" placeholder="Write your journal entry..." class="w-full flex-1 bg-void/90 border border-slate-800 focus:border-cyberyellow focus:outline-none px-4 py-3 font-mono text-xs sm:text-sm text-slate-100 leading-relaxed resize-y"></textarea>
+        </div>
+      `;
+
+      let entryTimer;
+      function flashSynced() {
+        const badge = document.getElementById('entry-saved-badge');
+        if (badge) {
+          badge.style.opacity = '1';
+          clearTimeout(entryTimer);
+          entryTimer = setTimeout(() => (badge.style.opacity = '0'), 1100);
+        }
+      }
+
+      document.getElementById('ed-tag').addEventListener('change', e => {
+        entry.tag = e.target.value;
+        saveState();
+        renderEntries();
+      });
+
+      document.getElementById('ed-title').addEventListener('input', e => {
+        entry.title = e.target.value;
+        saveState();
+        flashSynced();
+      });
+
+      const bodyEl = document.getElementById('ed-body');
+      bodyEl.value = entry.body || '';
+      bodyEl.addEventListener('input', e => {
+        entry.body = e.target.value;
+        saveState();
+        flashSynced();
+      });
+
+      document.getElementById('ed-delete').addEventListener('click', () => {
+        openConfirm('PURGE ENTRY?', `Permanently delete "${entry.title}"?`, () => {
+          state.entries = state.entries.filter(en => en.id !== entry.id);
+          state.ui.selectedEntryId = state.entries[0]?.id || null;
+          showToast('ENTRY PURGED', 'pink');
+          renderAll();
+        });
+      });
+    }
+
+    /*************************************************************************
+     * GLOBAL EVENT LISTENERS & MODALS
      *************************************************************************/
     document.getElementById('btn-scanlines').addEventListener('click', () => {
       state.ui.scanlines = state.ui.scanlines === false;
@@ -1275,6 +2212,16 @@
       saveState();
     });
 
+    // View Switcher tabs
+    document.querySelectorAll('.view-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ui.activeView = btn.dataset.view;
+        renderViewSwitcher();
+        saveState();
+      });
+    });
+
+    // Jobs Search & Filters
     document.getElementById('search-input').addEventListener('input', e => {
       state.ui.search = e.target.value;
       renderQuestList();
@@ -1298,18 +2245,96 @@
       });
     });
 
+    // Habits Frequency Filters
+    document.querySelectorAll('.habit-freq-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ui.habitFreqFilter = btn.dataset.freq;
+        renderHabits();
+        saveState();
+      });
+    });
+
+    // Entries Search & Tag Filters
+    document.getElementById('entry-search-input').addEventListener('input', e => {
+      state.ui.entrySearch = e.target.value;
+      renderEntries();
+    });
+
+    document.querySelectorAll('.entry-tag-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ui.entryTagFilter = btn.dataset.tag;
+        renderEntries();
+        saveState();
+      });
+    });
+
+    // Contextual Top-Right Primary Button
+    document.getElementById('btn-new-quest').addEventListener('click', () => {
+      if (state.ui.activeView === 'habits') {
+        openHabitModal();
+      } else if (state.ui.activeView === 'entries') {
+        openEntryModal();
+      } else {
+        openQuestModal();
+      }
+    });
+
+    // --- JOB MODAL (Create / Edit) ---
     const questModal = document.getElementById('quest-modal');
+    let editingQuestId = null;
+
     function openQuestModal() {
+      editingQuestId = null;
+      const modalTitle = questModal.querySelector('h2');
+      const submitBtn = document.querySelector('#new-quest-form button[type="submit"]');
+      const stagesField = document.getElementById('fq-stages').closest('div');
+
+      if (modalTitle) modalTitle.innerHTML = `<span class="w-2.5 h-2.5 bg-cyberyellow"></span>UPLOAD // NEW.JOB`;
+      if (submitBtn) submitBtn.textContent = 'INITIALIZE';
+      if (stagesField) stagesField.classList.remove('hidden');
+
+      document.getElementById('new-quest-form').reset();
+      document.getElementById('fq-xp').value = 150;
+      document.getElementById('fq-due').value = '';
       questModal.classList.remove('hidden');
       questModal.classList.add('flex');
       document.getElementById('fq-title').focus();
     }
+
+    function openEditQuestModal(quest) {
+      editingQuestId = quest.id;
+      const modalTitle = questModal.querySelector('h2');
+      const submitBtn = document.querySelector('#new-quest-form button[type="submit"]');
+      const stagesField = document.getElementById('fq-stages').closest('div');
+
+      if (modalTitle) modalTitle.innerHTML = `<span class="w-2.5 h-2.5 bg-cybercyan"></span>EDIT // JOB.DATA`;
+      if (submitBtn) submitBtn.textContent = 'SAVE.CHANGES';
+      if (stagesField) stagesField.classList.add('hidden');
+
+      document.getElementById('fq-title').value = quest.title || '';
+      document.getElementById('fq-category').value = quest.category || 'MAIN.JOB';
+      document.getElementById('fq-xp').value = quest.xp || 100;
+      document.getElementById('fq-due').value = quest.dueDate || '';
+      document.getElementById('fq-desc').value = quest.description || '';
+
+      const assigned = new Set(getQuestSkills(quest));
+      document.querySelectorAll('#fq-skills input[name="fq-skill"]').forEach(cb => {
+        cb.checked = assigned.has(cb.value);
+      });
+
+      questModal.classList.remove('hidden');
+      questModal.classList.add('flex');
+      document.getElementById('fq-title').focus();
+    }
+
     function closeQuestModal() {
       questModal.classList.add('hidden');
       questModal.classList.remove('flex');
+      editingQuestId = null;
+      document.getElementById('new-quest-form').reset();
+      document.getElementById('fq-xp').value = 150;
     }
 
-    document.getElementById('btn-new-quest').addEventListener('click', openQuestModal);
     document.getElementById('modal-close').addEventListener('click', closeQuestModal);
     document.getElementById('modal-cancel').addEventListener('click', closeQuestModal);
     questModal.addEventListener('click', e => {
@@ -1321,12 +2346,30 @@
       const title = document.getElementById('fq-title').value.trim();
       if (!title) return;
       const category = document.getElementById('fq-category').value;
+      const dueDate = document.getElementById('fq-due').value || '';
       const checkedSkills = Array.from(document.querySelectorAll('#fq-skills input[name="fq-skill"]:checked'))
         .map(el => el.value);
       const skills = checkedSkills.length > 0 ? checkedSkills : ['STREET'];
-      const skill = skills[0];
       const xp = Math.max(10, parseInt(document.getElementById('fq-xp').value, 10) || 100);
       const description = document.getElementById('fq-desc').value.trim();
+
+      if (editingQuestId) {
+        const quest = state.quests.find(q => q.id === editingQuestId);
+        if (quest) {
+          quest.title = title;
+          quest.category = category;
+          quest.xp = xp;
+          quest.dueDate = dueDate;
+          quest.description = description;
+          quest.skills = skills;
+          quest.skill = skills[0];
+          showToast(`UPDATED // ${title}`, 'cyan');
+        }
+        closeQuestModal();
+        renderAll();
+        return;
+      }
+
       const rawStages = document.getElementById('fq-stages').value
         .split('\n')
         .map(s => s.trim())
@@ -1336,9 +2379,10 @@
         id: `q-${Date.now()}`,
         title,
         category,
-        skill,
+        skill: skills[0],
         skills,
         xp,
+        dueDate,
         status: 'active',
         pinned: category === 'MAIN.JOB',
         description,
@@ -1348,17 +2392,161 @@
       };
 
       state.quests.unshift(newQuest);
+      state.ui.activeView = 'jobs';
       state.ui.statusTab = 'active';
       state.ui.categoryFilter = 'All';
       state.ui.selectedId = newQuest.id;
 
-      e.target.reset();
-      document.getElementById('fq-xp').value = 150;
       closeQuestModal();
       showToast(`UPLOADED // ${title}`, 'yellow');
       renderAll();
     });
 
+    // --- HABIT MODAL (Create / Edit) ---
+    const habitModal = document.getElementById('habit-modal');
+    let editingHabitId = null;
+
+    function openHabitModal() {
+      editingHabitId = null;
+      document.getElementById('habit-modal-title').innerHTML = `<span class="w-2.5 h-2.5 bg-cybergreen"></span>INSTALL // NEW.HABIT`;
+      document.getElementById('habit-modal-submit').textContent = 'INITIALIZE';
+      document.getElementById('habit-form').reset();
+      document.getElementById('fh-xp').value = 25;
+      document.getElementById('fh-target-week').value = 7;
+      habitModal.classList.remove('hidden');
+      habitModal.classList.add('flex');
+      document.getElementById('fh-title').focus();
+    }
+
+    function openEditHabitModal(habit) {
+      editingHabitId = habit.id;
+      document.getElementById('habit-modal-title').innerHTML = `<span class="w-2.5 h-2.5 bg-cybercyan"></span>EDIT // HABIT.DATA`;
+      document.getElementById('habit-modal-submit').textContent = 'SAVE.CHANGES';
+      document.getElementById('fh-title').value = habit.title || '';
+      document.getElementById('fh-freq').value = habit.frequency || 'Daily';
+      document.getElementById('fh-xp').value = habit.xp || 25;
+      document.getElementById('fh-target-week').value = habit.targetPerWeek || getDefaultTargetForFreq(habit.frequency);
+      document.getElementById('fh-freq-note').value = habit.freqNote || '';
+
+      const assigned = new Set(getAssignedSkills(habit));
+      document.querySelectorAll('#fh-skills input[name="fh-skill"]').forEach(cb => {
+        cb.checked = assigned.has(cb.value);
+      });
+
+      habitModal.classList.remove('hidden');
+      habitModal.classList.add('flex');
+      document.getElementById('fh-title').focus();
+    }
+
+    function closeHabitModal() {
+      habitModal.classList.add('hidden');
+      habitModal.classList.remove('flex');
+      editingHabitId = null;
+    }
+
+    document.getElementById('btn-new-habit').addEventListener('click', openHabitModal);
+    document.getElementById('habit-modal-close').addEventListener('click', closeHabitModal);
+    document.getElementById('habit-modal-cancel').addEventListener('click', closeHabitModal);
+    habitModal.addEventListener('click', e => {
+      if (e.target === habitModal) closeHabitModal();
+    });
+
+    document.getElementById('fh-freq').addEventListener('change', e => {
+      document.getElementById('fh-target-week').value = getDefaultTargetForFreq(e.target.value);
+    });
+
+    document.getElementById('habit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('fh-title').value.trim();
+      if (!title) return;
+      const frequency = document.getElementById('fh-freq').value;
+      const xp = Math.max(5, parseInt(document.getElementById('fh-xp').value, 10) || 25);
+      const targetPerWeek = Math.max(1, parseInt(document.getElementById('fh-target-week').value, 10) || getDefaultTargetForFreq(frequency));
+      const freqNote = document.getElementById('fh-freq-note').value.trim();
+      const checkedSkills = Array.from(document.querySelectorAll('#fh-skills input[name="fh-skill"]:checked'))
+        .map(el => el.value);
+      const skills = checkedSkills.length > 0 ? checkedSkills : ['BODY'];
+
+      if (editingHabitId) {
+        const habit = state.habits.find(h => h.id === editingHabitId);
+        if (habit) {
+          habit.title = title;
+          habit.frequency = frequency;
+          habit.xp = xp;
+          habit.targetPerWeek = targetPerWeek;
+          habit.freqNote = freqNote;
+          habit.skills = skills;
+          showToast(`HABIT UPDATED // ${title}`, 'cyan');
+        }
+      } else {
+        state.habits.unshift({
+          id: `h-${Date.now()}`,
+          title,
+          frequency,
+          targetPerWeek,
+          freqNote,
+          xp,
+          skills,
+          history: [],
+          createdAt: Date.now(),
+        });
+        state.ui.activeView = 'habits';
+        showToast(`HABIT INSTALLED // ${title}`, 'green');
+      }
+
+      closeHabitModal();
+      renderAll();
+    });
+
+    // --- ENTRY MODAL ---
+    const entryModal = document.getElementById('entry-modal');
+
+    function openEntryModal() {
+      document.getElementById('entry-form').reset();
+      document.getElementById('fe-date').value = getDateTimeLocalValue(Date.now());
+      entryModal.classList.remove('hidden');
+      entryModal.classList.add('flex');
+      document.getElementById('fe-title').focus();
+    }
+
+    function closeEntryModal() {
+      entryModal.classList.add('hidden');
+      entryModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-new-entry').addEventListener('click', openEntryModal);
+    document.getElementById('entry-modal-close').addEventListener('click', closeEntryModal);
+    document.getElementById('entry-modal-cancel').addEventListener('click', closeEntryModal);
+    entryModal.addEventListener('click', e => {
+      if (e.target === entryModal) closeEntryModal();
+    });
+
+    document.getElementById('entry-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('fe-title').value.trim();
+      const body = document.getElementById('fe-body').value.trim();
+      if (!title || !body) return;
+      const tag = document.getElementById('fe-tag').value;
+      const dateVal = document.getElementById('fe-date').value;
+      const createdAt = dateVal ? new Date(dateVal).getTime() : Date.now();
+
+      const newEntry = {
+        id: `e-${Date.now()}`,
+        title,
+        tag,
+        body,
+        createdAt: Number.isNaN(createdAt) ? Date.now() : createdAt,
+      };
+
+      state.entries.unshift(newEntry);
+      state.ui.activeView = 'entries';
+      state.ui.selectedEntryId = newEntry.id;
+      closeEntryModal();
+      showToast(`ENTRY SAVED // ${title}`, 'yellow');
+      renderAll();
+    });
+
+    // --- CONFIRM MODAL ---
     document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
     document.getElementById('confirm-ok').addEventListener('click', () => {
       if (confirmCallback) confirmCallback();
@@ -1369,6 +2557,7 @@
       if (e.target === confirmModal) closeConfirm();
     });
 
+    // --- ATTRIBUTES CODEX MODAL ---
     const attributesModal = document.getElementById('attributes-modal');
     function openAttributesModal() {
       const list = document.getElementById('attr-guide-list');
@@ -1398,85 +2587,6 @@
     attributesModal.addEventListener('click', e => {
       if (e.target === attributesModal) closeAttributesModal();
     });
-
-    // Edit existing quest modal (reuses the New Job modal cleanly)
-    let editingQuestId = null;
-
-    function openEditQuestModal(quest) {
-      editingQuestId = quest.id;
-      const modalTitle = questModal.querySelector('h2');
-      const submitBtn = document.querySelector('#new-quest-form button[type="submit"]');
-      const stagesField = document.getElementById('fq-stages').closest('div');
-
-      if (modalTitle) {
-        modalTitle.innerHTML = `<span class="w-2.5 h-2.5 bg-cybercyan"></span>EDIT // JOB.DATA`;
-      }
-      if (submitBtn) submitBtn.textContent = 'SAVE.CHANGES';
-      if (stagesField) stagesField.classList.add('hidden');
-
-      document.getElementById('fq-title').value = quest.title || '';
-      document.getElementById('fq-category').value = quest.category || 'MAIN.JOB';
-      document.getElementById('fq-xp').value = quest.xp || 100;
-      document.getElementById('fq-desc').value = quest.description || '';
-
-      const assigned = new Set(getQuestSkills(quest));
-      document.querySelectorAll('#fq-skills input[name="fq-skill"]').forEach(cb => {
-        cb.checked = assigned.has(cb.value);
-      });
-
-      questModal.classList.remove('hidden');
-      questModal.classList.add('flex');
-      document.getElementById('fq-title').focus();
-    }
-
-    const origCloseQuestModal = closeQuestModal;
-    closeQuestModal = function () {
-      origCloseQuestModal();
-      editingQuestId = null;
-      const modalTitle = questModal.querySelector('h2');
-      const submitBtn = document.querySelector('#new-quest-form button[type="submit"]');
-      const stagesField = document.getElementById('fq-stages').closest('div');
-
-      if (modalTitle) {
-        modalTitle.innerHTML = `<span class="w-2.5 h-2.5 bg-cyberyellow"></span>UPLOAD // NEW.JOB`;
-      }
-      if (submitBtn) submitBtn.textContent = 'INITIALIZE';
-      if (stagesField) stagesField.classList.remove('hidden');
-      document.getElementById('new-quest-form').reset();
-      document.getElementById('fq-xp').value = 150;
-    };
-
-    const newQuestForm = document.getElementById('new-quest-form');
-    const createQuestHandler = newQuestForm.onsubmit;
-    newQuestForm.addEventListener('submit', e => {
-      if (!editingQuestId) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const quest = state.quests.find(q => q.id === editingQuestId);
-      if (!quest) {
-        closeQuestModal();
-        return;
-      }
-
-      const title = document.getElementById('fq-title').value.trim();
-      if (!title) return;
-
-      const checkedSkills = Array.from(document.querySelectorAll('#fq-skills input[name="fq-skill"]:checked'))
-        .map(el => el.value);
-      const skills = checkedSkills.length > 0 ? checkedSkills : ['STREET'];
-
-      quest.title = title;
-      quest.category = document.getElementById('fq-category').value;
-      quest.xp = Math.max(10, parseInt(document.getElementById('fq-xp').value, 10) || 100);
-      quest.description = document.getElementById('fq-desc').value.trim();
-      quest.skills = skills;
-      quest.skill = skills[0];
-
-      closeQuestModal();
-      showToast(`UPDATED // ${title}`, 'cyan');
-      renderAll();
-    }, true);
 
     // Boot HUD
     renderAll();
